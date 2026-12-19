@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" fill="none" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <style>
+      .trail-drift { transform-box: fill-box; transform-origin: center; animation: trail-drift 18s ease-in-out infinite alternate; }
+      .trail-counter-drift { transform-box: fill-box; transform-origin: center; animation: trail-counter-drift 23s ease-in-out infinite alternate; }
+      .trail-glow { animation: glow-breathe 9s ease-in-out infinite alternate; }
+      .trail-glow-delayed { animation: glow-breathe 12s ease-in-out 2s infinite alternate; }
+      .trail-flow { stroke-dasharray: 110 1600; animation: trail-flow 11s linear infinite; }
+      .trail-flow-slow { stroke-dasharray: 70 1500; animation: trail-flow 16s linear -5s infinite; }
+      @keyframes trail-drift { from { transform: translate(-9px, -8px) scale(1); } to { transform: translate(12px, 10px) scale(1.012); } }
+      @keyframes trail-counter-drift { from { transform: translate(8px, 8px); } to { transform: translate(-12px, -7px); } }
+      @keyframes glow-breathe { from { opacity: .48; } to { opacity: .92; } }
+      @keyframes trail-flow { to { stroke-dashoffset: -1710; } }
+      @media (prefers-reduced-motion: reduce) {
+        .trail-drift, .trail-counter-drift, .trail-glow, .trail-glow-delayed, .trail-flow, .trail-flow-slow { animation: none !important; }
+      }
+    </style>
+    <linearGradient id="trail" x1="80" y1="270" x2="1510" y2="690" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2868ff" stop-opacity="0"/>
+      <stop offset=".18" stop-color="#4388ff" stop-opacity=".76"/>
+      <stop offset=".43" stop-color="#dce7ff"/>
+      <stop offset=".63" stop-color="#8d78ff" stop-opacity=".92"/>
+      <stop offset=".82" stop-color="#62a5ff" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#b35bff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="180" y1="730" x2="1260" y2="480" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7d48ff" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#774aff" stop-opacity=".5"/>
+      <stop offset=".58" stop-color="#e5c8ff" stop-opacity=".94"/>
+      <stop offset=".82" stop-color="#656dff" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#567aff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="390" x2="1600" y2="550" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4a73ff" stop-opacity="0"/>
+      <stop offset=".22" stop-color="#8ab8ff" stop-opacity=".6"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".95"/>
+      <stop offset=".72" stop-color="#76aaff" stop-opacity=".72"/>
+      <stop offset="1" stop-color="#874dff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="wideGlow" x="-30%" y="-150%" width="160%" height="400%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="24"/>
+    </filter>
+    <filter id="softGlow" x="-20%" y="-100%" width="140%" height="300%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+  <g class="trail-glow" opacity=".75" filter="url(#wideGlow)">
+    <path d="M-150 235C120 310 235 400 455 451C660 500 775 456 963 503C1160 553 1350 663 1750 725" stroke="url(#trail)" stroke-width="76"/>
+    <path d="M-105 812C144 781 265 601 414 568C547 538 630 678 774 694C964 714 1059 519 1206 478C1360 434 1495 486 1730 392" stroke="url(#violet)" stroke-width="72"/>
+  </g>
+  <g class="trail-glow-delayed" opacity=".88" filter="url(#softGlow)">
+    <path d="M-120 230C136 305 258 386 465 438C663 488 787 453 965 501C1160 554 1375 665 1720 718" stroke="url(#trail)" stroke-width="28"/>
+    <path d="M-112 817C142 782 267 606 411 573C548 540 631 676 775 690C964 708 1060 521 1204 480C1361 435 1504 488 1724 395" stroke="url(#violet)" stroke-width="24"/>
+  </g>
+  <g class="trail-drift">
+    <path d="M-110 220C135 297 261 381 472 434C665 483 788 450 968 500C1164 556 1379 669 1720 722" stroke="url(#trail)" stroke-width="4"/>
+    <path d="M-110 247C128 322 254 404 463 456C665 507 788 475 970 525C1158 576 1383 686 1720 742" stroke="url(#blue)" stroke-width="2" opacity=".8"/>
+    <path class="trail-flow" d="M-110 220C135 297 261 381 472 434C665 483 788 450 968 500C1164 556 1379 669 1720 722" stroke="#edf4ff" stroke-width="5" stroke-linecap="round" opacity=".9" filter="url(#softGlow)"/>
+    <path class="trail-flow-slow" d="M-110 247C128 322 254 404 463 456C665 507 788 475 970 525C1158 576 1383 686 1720 742" stroke="#90baff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+  </g>
+  <g class="trail-counter-drift">
+    <path d="M-104 802C144 770 266 596 413 564C548 533 634 667 777 683C969 704 1063 514 1207 473C1364 431 1504 480 1723 387" stroke="url(#violet)" stroke-width="3"/>
+    <path d="M-92 831C153 794 276 621 420 590C549 562 638 698 780 711C972 728 1068 541 1212 501C1370 457 1511 507 1730 414" stroke="url(#blue)" stroke-width="1.5" opacity=".75"/>
+    <path class="trail-flow-slow" d="M-104 802C144 770 266 596 413 564C548 533 634 667 777 683C969 704 1063 514 1207 473C1364 431 1504 480 1723 387" stroke="#dec3ff" stroke-width="4" stroke-linecap="round" opacity=".8" filter="url(#softGlow)"/>
+  </g>
+</svg>

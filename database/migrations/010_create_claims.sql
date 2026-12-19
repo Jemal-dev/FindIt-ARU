@@ -1,0 +1,20 @@
+CREATE TABLE claims (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  item_id BIGINT UNSIGNED NOT NULL,
+  claimant_id BIGINT UNSIGNED NOT NULL,
+  message VARCHAR(1200) NOT NULL,
+  contact_info VARCHAR(254) NOT NULL,
+  status ENUM('pending', 'approved', 'rejected', 'cancelled') NOT NULL DEFAULT 'pending',
+  reviewed_by BIGINT UNSIGNED NULL,
+  reviewed_at TIMESTAMP NULL DEFAULT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_claims_claimant_status_created (claimant_id, status, created_at),
+  KEY idx_claims_item_status_created (item_id, status, created_at),
+  CONSTRAINT fk_claims_item FOREIGN KEY (item_id) REFERENCES items (id) ON DELETE CASCADE,
+  CONSTRAINT fk_claims_claimant FOREIGN KEY (claimant_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_claims_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT chk_claims_message_nonempty CHECK (CHAR_LENGTH(TRIM(message)) >= 10),
+  CONSTRAINT chk_claims_contact_nonempty CHECK (CHAR_LENGTH(TRIM(contact_info)) >= 3)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

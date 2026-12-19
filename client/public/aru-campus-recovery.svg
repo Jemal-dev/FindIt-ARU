@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" fill="none">
+  <defs>
+    <linearGradient id="glass" x1="320" y1="160" x2="1120" y2="620" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#102A64" stop-opacity=".12"/><stop offset=".45" stop-color="#0759C8" stop-opacity=".82"/><stop offset="1" stop-color="#07152E" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="hoodie" x1="170" y1="340" x2="515" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#B9D9FF"/><stop offset=".45" stop-color="#4385EC"/><stop offset="1" stop-color="#1647A5"/>
+    </linearGradient>
+    <linearGradient id="shirt" x1="805" y1="370" x2="1120" y2="800" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#326EDF"/><stop offset="1" stop-color="#071A49"/>
+    </linearGradient>
+    <linearGradient id="skin" x1="386" y1="190" x2="498" y2="330" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F5B087"/><stop offset="1" stop-color="#A94F36"/>
+    </linearGradient>
+    <linearGradient id="skin2" x1="946" y1="206" x2="1052" y2="340" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9895E"/><stop offset="1" stop-color="#713423"/>
+    </linearGradient>
+    <linearGradient id="glassPanel" x1="684" y1="66" x2="831" y2="214" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0C2B75" stop-opacity=".96"/><stop offset="1" stop-color="#061435" stop-opacity=".94"/>
+    </linearGradient>
+    <filter id="glow" x="-80%" y="-80%" width="260%" height="260%" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="18" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="10"/><feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Arsi University campus at dusk -->
+  <path d="M165 352 596 192l590 142v347H165V352Z" fill="url(#glass)" stroke="#2D79F3" stroke-opacity=".55" stroke-width="3"/>
+  <path d="m165 352 430 141 591-159M595 193v500m196-451v451m198-402v402M165 466l1021 10M165 568l1021 4" stroke="#5DA5FF" stroke-opacity=".37" stroke-width="3"/>
+  <path d="M198 372v64m33-53v64m34-53v64m35-52v64m34-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64m35-52v64m35-53v64" stroke="#3B82F6" stroke-opacity=".4" stroke-width="8"/>
+  <path d="M128 685c69-91 124-112 181-90 48-69 103-59 143-10 73-59 143-28 176 40 60-76 129-81 181-17 59-92 140-82 189-3 48-67 103-68 160-3v91H128v-8Z" fill="#06172D" fill-opacity=".9"/>
+  <path d="M110 718c138-18 258-13 380 8 163 27 340 30 571-12" stroke="#1D73FF" stroke-opacity=".74" stroke-width="5" filter="url(#glow)"/>
+
+  <!-- Campus walkway and illuminated wayfinding point -->
+  <ellipse cx="783" cy="612" rx="178" ry="30" fill="#0875FF" fill-opacity=".2" filter="url(#glow)"/>
+  <ellipse cx="783" cy="604" rx="126" ry="22" stroke="#36B9FF" stroke-width="4" filter="url(#glow)"/>
+  <ellipse cx="783" cy="604" rx="82" ry="14" stroke="#76E4FF" stroke-opacity=".8" stroke-width="2"/>
+  <path d="M783 593c-35-46-52-70-52-97a52 52 0 1 1 104 0c0 27-17 51-52 97Z" fill="#F32887" stroke="#FF9ECF" stroke-width="4" filter="url(#glow)"/>
+  <circle cx="783" cy="494" r="17" fill="#1A1252" stroke="#FFC4E3" stroke-width="4"/>
+
+  <!-- Student with a phone and backpack -->
+  <g filter="url(#shadow)">
+    <path d="M204 472c-39 6-72 37-84 95l-36 204h405l-27-212c-9-60-43-88-95-96l-63-11-100 20Z" fill="#102C66" stroke="#4B98FF" stroke-width="5"/>
+    <path d="M304 444c-65 9-105 44-123 112l-25 215h359l-28-218c-8-65-43-100-110-111l-73 21Z" fill="url(#hoodie)" stroke="#C6E3FF" stroke-opacity=".58" stroke-width="4"/>
+    <path d="M254 453c7 35 27 54 59 57 31 3 54-15 66-47l-16-63-94 4-15 49Z" fill="url(#skin)"/>
+    <path d="M229 284c5-69 44-113 102-118 64-5 108 45 106 116l-4 74c-3 57-48 103-104 103-55 0-100-44-103-99l3-76Z" fill="url(#skin)"/>
+    <path d="M220 303c-20-76-9-143 40-180 43-33 112-31 157 5 36 28 50 79 32 129-19-27-41-49-70-62-33 35-87 55-151 57l-8 51Z" fill="#10101E"/>
+    <path d="M245 247c39-19 79-32 109-58 27 34 58 53 99 63l-3-40c-9-54-45-87-92-92-48-5-97 16-111 69l-2 58Z" fill="#1B1726"/>
+    <path d="M308 328c10 9 21 9 31 1m30-3c9 8 19 8 29 0" stroke="#512A2A" stroke-width="5" stroke-linecap="round"/>
+    <path d="M335 368c18 12 38 12 57-1" stroke="#7C2D28" stroke-width="5" stroke-linecap="round"/>
+    <path d="M237 475c-32 4-53 17-64 52l-16 83c-6 30 30 49 51 26l62-72m122-87c37 8 59 30 67 70l16 81c6 31-31 47-51 23l-55-63" fill="none" stroke="#D1E8FF" stroke-width="16" stroke-linecap="round"/>
+    <path d="M394 507c22 13 40 30 55 52l-39 38-46-44" fill="#D78C68"/>
+    <rect x="431" y="478" width="43" height="73" rx="8" transform="rotate(22 431 478)" fill="#090E1D" stroke="#70C9FF" stroke-width="4"/>
+    <path d="m218 478-5 227m192-222 20 228" stroke="#081A42" stroke-width="13"/>
+    <path d="M269 648h112" stroke="#D7EAFF" stroke-opacity=".7" stroke-width="4"/>
+    <text x="275" y="621" fill="#14336E" font-family="Arial,sans-serif" font-size="39" font-weight="800" letter-spacing="4">ARU</text>
+    <path d="M287 510c18 27 41 37 69 35 28-2 49-16 63-42" stroke="#DCEFFF" stroke-opacity=".7" stroke-width="5"/>
+  </g>
+
+  <!-- Student with a backpack -->
+  <g filter="url(#shadow)">
+    <path d="M913 432c-61 3-103 32-122 87l-52 252h403l-29-236c-8-68-52-101-118-103h-82Z" fill="url(#shirt)" stroke="#438BFF" stroke-width="5"/>
+    <path d="M909 444c-24 17-43 64-51 129l-22 198m139-326c31 47 50 92 59 143l24 183" stroke="#9AC3FF" stroke-opacity=".8" stroke-width="17"/>
+    <path d="M951 440c8 29 27 46 57 49 30 2 50-14 60-47l-13-60-91-3-13 61Z" fill="url(#skin2)"/>
+    <path d="M932 288c0-65 37-112 93-117 62-6 105 39 108 108l3 84c2 54-42 103-99 105-59 1-103-43-105-100v-80Z" fill="url(#skin2)"/>
+    <path d="M920 310c-18-79 7-139 63-169 63-33 145-2 159 71 8 35-5 75-18 99l-12-56c-39-5-76-28-103-57-15 46-42 78-86 104l-3 8Z" fill="#11101C"/>
+    <path d="M922 254c29-15 53-37 69-67 31 31 69 50 116 57" stroke="#282132" stroke-width="27" stroke-linecap="round"/>
+    <path d="M974 335c9 8 19 8 28 0m42-2c9 7 18 7 27 0" stroke="#4C251F" stroke-width="5" stroke-linecap="round"/>
+    <path d="M1001 376c19 12 38 11 56-2" stroke="#772B26" stroke-width="5" stroke-linecap="round"/>
+    <path d="M878 492c-15 29-28 57-41 84-12 26 16 50 39 33l53-41m128-61c34 8 54 25 69 56l25 52c13 28-18 51-42 31l-61-52" fill="none" stroke="#B56A4F" stroke-width="17" stroke-linecap="round"/>
+    <path d="M908 542h173" stroke="#B5D8FF" stroke-opacity=".36" stroke-width="5"/>
+    <text x="922" y="631" fill="#E7F1FF" font-family="Arial,sans-serif" font-size="37" font-weight="800" letter-spacing="4">ARU</text>
+  </g>
+
+  <!-- Floating lost-item illustration -->
+  <g filter="url(#shadow)">
+    <rect x="605" y="62" width="174" height="164" rx="28" fill="url(#glassPanel)" stroke="#69D7FF" stroke-width="4"/>
+    <rect x="624" y="83" width="136" height="124" rx="20" fill="#092A66" stroke="#3399FF" stroke-width="2"/>
+    <path d="M664 120c0-19 12-31 29-31s29 12 29 31v13h13c9 0 16 7 16 16v38c0 9-7 16-16 16h-84c-9 0-16-7-16-16v-38c0-9 7-16 16-16h13v-13Z" fill="#172E71" stroke="#8BBEFF" stroke-width="4"/>
+    <path d="M678 120c0-10 6-17 15-17s15 7 15 17v13h-30v-13Z" stroke="#C6E7FF" stroke-width="5"/>
+    <path d="M692 151v26m-13-13h26" stroke="#5DD9FF" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <path d="M592 293c39-83 102-121 190-113 82 8 142 49 180 124" stroke="#39B9FF" stroke-width="3" stroke-dasharray="10 13" opacity=".86"/>
+  <circle cx="597" cy="294" r="7" fill="#A8F2FF" filter="url(#glow)"/>
+  <circle cx="964" cy="304" r="7" fill="#A8F2FF" filter="url(#glow)"/>
+</svg>
