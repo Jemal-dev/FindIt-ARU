@@ -1,185 +1,241 @@
 # FindIt@ARU
 
-FindIt@ARU is a university lost and found platform for Arsi University, built with a React/Vite client and an Express/MySQL API.
+**A digital lost-and-found workspace for the Arsi University community.**
 
-## FindIt@ARU workflows
+> Like our star athletes, excelling professionals!
 
-The application includes registration and cookie-backed sign-in, profile and password management, public lost/found browsing, item detail pages, authenticated lost/found reporting, owner-only editing/deletion, category/location/keyword filters, local photo uploads, ownership claims, conventional matching, notifications, and administrator account/role management. New reports enter an administrator review queue before public display or matching. Student and administrator dashboards use live MySQL data. Administrators can review reports and claims and manage account roles and activation. The landing page follows the supplied reference with a full-height midnight hero, blue and violet light trails, centered campus headline, dual report actions, and feature cards. It retains the FindIt@ARU name, existing login/register flows, and light/dark theme support. AI image matching is not implemented.
+FindIt@ARU helps students, instructors, and university staff report lost belongings, register found items, browse campus reports, and coordinate a safe return. Administrators review reports and claims and maintain the campus directory.
 
-The administrator workspace includes a responsive System Settings page for persisted local appearance preferences, account and password management links, security control information, and live API/database readiness checks. It also provides shortcuts to user access, campus directory, report review, and analytics tools. Settings are restricted to the admin role. The platform health check is read-only and reports current service/database status; no settings are presented as editable unless they are backed by an existing working feature.
+[![React](https://img.shields.io/badge/React-18-149eca?logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Express](https://img.shields.io/badge/Express-4-111111?logo=express&logoColor=white)](https://expressjs.com/)
+[![MySQL](https://img.shields.io/badge/Database-MySQL%20%2F%20MariaDB-4479A1?logo=mysql&logoColor=white)](https://www.mysql.com/)
+[![JavaScript](https://img.shields.io/badge/Language-JavaScript-F7DF1E?logo=javascript&logoColor=111111)](https://developer.mozilla.org/docs/Web/JavaScript)
 
-The public Contact and Support page accepts validated messages and stores them in MySQL. Messages are rate limited and are visible only to administrators in the Contact messages inbox, where they can be marked read or closed. The phone, email, and Asela location shown on that page are the contact information configured for this project; university-wide contact information links to the official Arsi University website.
+**Repository:** [github.com/Jemal-dev/FindIt-ARU](https://github.com/Jemal-dev/FindIt-ARU) · **Author:** [Jemal Seid](https://github.com/Jemal-dev)
+
+## Project overview
+
+FindIt@ARU is a full-stack university lost-and-found application. It provides public browsing for campus reports and authenticated workspaces for submitting and managing reports. Administrators have a separate protected workspace for report verification, claims, user access, campus categories and locations, analytics, contact messages, and system status.
+
+The application uses conventional data-based matching to suggest possible lost/found connections. AI-powered image matching is not implemented.
+
+## Main features
+
+- Register and sign in with session-backed authentication.
+- Browse and filter lost and found reports by report type, category, location, keyword, and status.
+- Submit lost or found reports with descriptions, dates, and optional photographs.
+- Edit or delete your own reports.
+- Submit and review ownership claims with privacy controls.
+- See possible conventional matches and private notifications.
+- Contact support through a validated form; administrators can review submitted messages.
+- Use role-protected administrator tools for report review, claims, users, categories, locations, and analytics.
+- Use the shared student workspace with role-appropriate labeling for students, instructors, and staff.
+- Switch between light and dark appearance themes.
+
+## Roles and workspaces
+
+| Role | Workspace and access |
+| --- | --- |
+| Student | Shared `/student` workspace, reporting, browsing, own reports, claims, matches, notifications, and profile. |
+| Instructor | Shared `/student` workspace with instructor-specific role labeling and the existing authenticated member features. |
+| Staff | Shared `/student` workspace with university-staff role labeling and the existing authenticated member features. |
+| Admin | Protected `/admin` workspace for report verification, claims, users, campus directory, analytics, contact messages, settings, and profile. |
+
+Server authorization remains authoritative; hiding a link in the client is not used as an access-control mechanism.
+
+## Screenshots and visual assets
+
+Full-page application screenshots are not currently included in the repository. The existing verified artwork below is used by the site; it is shown as artwork, not represented as a screenshot.
+
+| Arsi University branding | Campus hero artwork |
+| --- | --- |
+| ![Arsi University emblem](client/public/assets/arsi-university-logo-new.png) | ![Campus background artwork](client/public/assets/aru-campus-background.jpg) |
+
+Additional existing hero assets are `client/src/assets/student_1_male.png`, `client/public/assets/student_2_female.png`, and `client/src/assets/between_item_found.png`.
+
+## Technology stack
+
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 18, Vite 6, JavaScript, React Router, Tailwind CSS, Lucide React |
+| Backend | Node.js, Express 4, JavaScript REST API |
+| Database | MySQL-compatible server (XAMPP for local development), `mysql2` |
+| Authentication | JWT, HTTP-only cookies, database-backed sessions, `bcryptjs` password hashing |
+| Uploads | Multer with local development storage under `server/uploads/items/` |
+| Tests | Node.js test runner; server unit and database-backed integration tests |
+
+## System architecture
+
+```mermaid
+flowchart LR
+  Browser[React + Vite client] -->|REST /api requests, cookies| API[Express API]
+  API --> DB[(MySQL / MariaDB)]
+  API --> Uploads[Local item image storage]
+  Migrations[database/migrations SQL] -->|npm run migrate| DB
+```
+
+The repository uses a client/server workspace layout:
+
+```text
+FindIt-ARU/
+├── client/                  # React, Vite, Tailwind application
+├── server/                  # Express API, database access, tests
+├── database/migrations/     # Ordered SQL schema/data migrations
+├── .env.example             # Safe local configuration template
+├── package.json             # Root workspace and development scripts
+└── README.md
+```
 
 ## Prerequisites
 
-- Windows 11
+- Windows 11 (commands below use PowerShell)
 - Node.js 20 or newer and npm
 - XAMPP with its MySQL/MariaDB service
 
-## Local database setup
+The project connects to the MySQL-compatible service supplied by XAMPP; it does not require a separate MySQL installation.
 
-1. Install dependencies from the project root:
+## Local installation and database setup
+
+1. Clone the repository and install workspace dependencies from the project root:
 
    ```powershell
+   git clone https://github.com/Jemal-dev/FindIt-ARU.git
+   cd FindIt-ARU
    npm.cmd install
    ```
 
-2. Start **MySQL** in the XAMPP Control Panel. The default connection is `localhost:3306`, username `root`, and an empty password. If your XAMPP setup differs, change the values in `server/.env`.
+2. Start **MySQL** from the XAMPP Control Panel.
 
-3. Create `findit_aru` in phpMyAdmin at <http://localhost/phpmyadmin> using `utf8mb4_unicode_ci`, or run this in the XAMPP MySQL console:
+3. Create the database in phpMyAdmin at <http://localhost/phpmyadmin>, or run this SQL in the XAMPP MySQL console:
 
    ```sql
    CREATE DATABASE findit_aru CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 
-4. If `server/.env` does not exist, copy the ignored local environment template and edit it:
+4. Create the backend environment file from the safe template:
 
    ```powershell
    Copy-Item .env.example server/.env
+   notepad server/.env
    ```
 
-   Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` to match XAMPP. Keep `DB_NAME=findit_aru`. Replace the `JWT_SECRET` placeholder with a private value generated locally:
+   Set the database values for your XAMPP installation and replace the `JWT_SECRET` placeholder with a private random value of at least 32 characters. A random value can be generated locally with:
 
    ```powershell
    node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
    ```
 
-   `server/.env` is ignored by Git. Never commit it or share its contents.
+   `server/.env` is ignored by Git. Keep credentials and generated secrets out of source control.
 
-5. Apply pending schema migrations:
+5. Apply pending migrations:
 
    ```powershell
    npm.cmd run migrate --workspace server
    ```
 
-   The migration runner applies ordered files under `database/migrations/`, records them in `schema_migrations`, and skips migrations already recorded.
+   The migration runner applies ordered files from `database/migrations/`, records completed migrations in `schema_migrations`, and skips migrations already recorded. Migrations are an explicit command; they do not automatically run when the API starts.
 
-## Run
+### Environment variables
 
-With XAMPP MySQL running and migrations applied:
+Configure these values in `server/.env`. `.env.example` documents the local development defaults; use private, least-privilege database credentials outside local development.
+
+| Variable | Purpose |
+| --- | --- |
+| `NODE_ENV` | Runtime mode; use `development` locally. |
+| `PORT` | Express API port; defaults to `4000`. |
+| `CLIENT_ORIGIN` | Comma-separated exact browser origins allowed by CORS and origin validation. Local defaults are the Vite localhost origins. |
+| `DB_HOST` | XAMPP MySQL host; defaults to `localhost`. |
+| `DB_PORT` | XAMPP MySQL port; defaults to `3306`. |
+| `DB_NAME` | Database name; use `findit_aru`. |
+| `DB_USER` | Database account configured in XAMPP. |
+| `DB_PASSWORD` | Password for that database account. |
+| `JWT_SECRET` | Private signing secret, at least 32 characters; replace the template placeholder. |
+| `JWT_EXPIRES_IN_SECONDS` | JWT lifetime in seconds; defaults to `3600`. |
+
+Do not commit `server/.env` or paste its contents into issues or logs.
+
+## Run the application
+
+Ensure XAMPP MySQL is running and migrations have been applied, then start both development servers from the project root:
 
 ```powershell
 npm.cmd run dev
 ```
 
-Open <http://localhost:5173>. The API listens at <http://localhost:4000>. If opening the Vite Network URL on another device or through the LAN, append that exact origin to `CLIENT_ORIGIN` in `server/.env` (for example `http://192.168.1.20:5173`) and restart the API. The browser origin must be explicitly allowed; do not use a wildcard. `GET /api/health` checks API liveness and `GET /api/health/ready` checks the database connection.
+- Frontend: <http://localhost:5173>
+- API: <http://localhost:4000>
+- API liveness: <http://localhost:4000/api/health>
+- API and database readiness: <http://localhost:4000/api/health/ready>
 
-## Accounts and roles
+The root script runs the Vite client and Express API together. To run them separately in different terminals:
 
-The existing authentication endpoints remain available: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, and authenticated `GET /api/auth/me`. Registration creates student, instructor, or staff accounts; only trusted provisioning or an administrator can grant the admin role. To initialize the first administrator, register the verified account and promote it once through phpMyAdmin or the MySQL console:
-
-```sql
-UPDATE users SET role = 'admin' WHERE email = 'verified-admin@arsiuniversity.edu.et';
+```powershell
+npm.cmd run dev:client
 ```
 
-Users can update their name/email with `PATCH /api/auth/me` and change their password with `POST /api/auth/password`. Password changes verify the current password, store a bcrypt hash, and revoke all other active sessions.
+```powershell
+npm.cmd run dev:server
+```
 
-After that, the protected `PATCH /api/admin/users/:userId/role` endpoint can change roles. The last active administrator cannot be demoted.
+When accessing Vite through a LAN address, add that exact origin to `CLIENT_ORIGIN` in `server/.env` and restart the API.
 
-Administrators can view filtered, paginated campus accounts with `GET /api/admin/users?search=...&role=...&status=...`, and activate or deactivate accounts with `PATCH /api/admin/users/:userId/status`. Deactivation revokes the account's active sessions. An administrator cannot deactivate their own account or the last active administrator.
+## Database migrations
 
-An authenticated administrator can provision another administrator with `POST /api/admin/users/admin` using `fullName`, `email`, and a 12-character minimum password. This operation is role protected, validates every field server-side, hashes the password with bcryptjs, and never creates a session for the new account.
+Migration files are applied in filename order and are located in `database/migrations/`. They define users and database-backed sessions, categories, campus locations, items and photos, matches, claims, notifications, item review status, active-location status, and contact messages. The runner also maintains a `schema_migrations` table to track applied files.
 
-## Item data
+Run migrations from the project root with:
 
-The schema has `categories`, `locations`, `items`, `item_images`, `matches`, `claims`, and `notifications` tables. The category migration adds the fixed reporting vocabulary needed by the form (electronics, documents and IDs, keys, bags and luggage, clothing, books and stationery, accessories, personal items, and other). Campus locations are created from real report submissions and reused from location suggestions; no campus locations or example reports are invented or seeded.
+```powershell
+npm.cmd run migrate --workspace server
+```
 
-Items have a lost/found type, owner, title, description, keywords, optional coordinates, category, campus location, event date, open/resolved/closed status, and timestamps. Reports are publicly browseable without exposing reporter identity. Create, edit, delete, image removal, and “my reports” actions require authentication and are limited to the owner. Creating or editing an open report triggers conventional matching against recent opposite-type reports using category, shared description and keyword terms, location, and date proximity. Suggestions and scores are stored in `matches`; report owners can accept or dismiss suggestions.
+Back up the database before applying migrations to any database containing important records.
 
-New item reports start with `review_status=pending`; an administrator must approve them before they become public or participate in matching. Existing reports are marked approved by the migration default to preserve their existing visibility. Pending report details and photographs remain visible to their owner and administrators only. Administrators can review the queue at `GET /api/items/review-queue` and approve/reject with `PATCH /api/items/:itemId/review`. The admin campus directory can add or deactivate categories and locations with `/api/admin/catalog`; inactive values no longer appear in report forms.
+## Authentication and security
 
-Found-item owners can receive ownership claims from signed-in users. Claim messages and contact details are private to the claimant, found-item owner, and administrators. The found-item owner (or an administrator) can approve or reject a pending claim; approval resolves the found report and declines other pending claims for that item. Claim and match events create private notifications. Users can review and cancel their own pending claims, and owners can review claims on their found reports.
+- Passwords are hashed with `bcryptjs`; plaintext passwords are not stored.
+- JWTs are delivered in HTTP-only cookies, with database-backed sessions supporting revocation.
+- Public registration cannot grant the `admin` role.
+- Protected API routes enforce authentication, and privileged routes enforce administrator roles on the server.
+- Item updates and deletion enforce ownership; database queries use parameterized values.
+- User inputs and item images are validated server-side. Image uploads are limited by supported formats, file signatures, size, and count; filenames are generated by the server.
+- Mutating requests use origin validation; CORS allows configured client origins with credentials.
+- Rate limits protect selected authentication, item, and contact endpoints.
+- Local uploaded images are stored under `server/uploads/items/` and that directory is excluded from Git. Persistent object storage is not configured by this repository.
 
-## Image uploads
+## Tests and build checks
 
-Only JPEG, PNG, and WebP images are accepted. Each file is limited to 5 MB and each item to four images. The server checks the file signature against the declared MIME type, ignores the original filename, and writes using a generated UUID name into `server/uploads/items/`. File metadata is stored in MySQL; image data and executable formats are not served as static files. The upload directory is ignored by Git.
-
-## Item API
-
-All endpoints use `/api`. Item IDs are returned as strings to preserve MySQL `BIGINT` precision.
-
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/items/categories` | Public | Active report categories |
-| `GET` | `/api/items/locations?q=...` | Public | Existing campus location suggestions |
-| `GET` | `/api/items` | Public | Paginated lost/found reports with filters |
-| `GET` | `/api/items/:itemId` | Public | Item detail |
-| `GET` | `/api/items/images/:imageId` | Public | Safely served validated image |
-| `GET` | `/api/items/mine` | Authenticated | The current user's reports |
-| `GET` | `/api/items/mine/:itemId` | Owner | A report the current user may edit |
-| `POST` | `/api/items` | Authenticated | Create a lost or found report; multipart photos use field `images` |
-| `PATCH` | `/api/items/:itemId` | Owner | Update report details/status and add photos |
-| `DELETE` | `/api/items/:itemId/images/:imageId` | Owner | Remove one uploaded photo |
-| `DELETE` | `/api/items/:itemId` | Owner | Delete a report and its photos |
-
-Administrator endpoints:
-
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `GET` | `/api/admin/settings` | Administrator | Read safe runtime status and configured session/upload security limits |
-| `GET` | `/api/admin/contact-messages?status=new` | Administrator | Review paginated contact submissions |
-| `PATCH` | `/api/admin/contact-messages/:messageId/status` | Administrator | Mark a message read or closed |
-| `GET` | `/api/admin/users` | Administrator | Search and paginate user accounts |
-| `POST` | `/api/admin/users/admin` | Administrator | Create a new administrator account |
-| `PATCH` | `/api/admin/users/:userId/role` | Administrator | Change a user's role |
-| `PATCH` | `/api/admin/users/:userId/status` | Administrator | Activate or deactivate an account and revoke its sessions |
-| `GET` | `/api/admin/claims?status=pending` | Administrator | Review ownership claims |
-| `PATCH` | `/api/admin/claims/:claimId/review` | Administrator | Approve or reject a pending claim |
-| `GET` | `/api/admin/analytics` | Administrator | Read report, account, claim, category, location, and monthly metrics |
-| `GET` | `/api/admin/catalog` | Administrator | Read categories and campus locations, including inactive values |
-| `POST` | `/api/admin/catalog/category` | Administrator | Add a report category |
-| `POST` | `/api/admin/catalog/location` | Administrator | Add a campus location |
-| `PATCH` | `/api/admin/catalog/category/:recordId/status` | Administrator | Activate or deactivate a category |
-| `PATCH` | `/api/admin/catalog/location/:recordId/status` | Administrator | Activate or deactivate a location |
-| `GET` | `/api/items/review-queue` | Administrator | Search report verification views by all, pending, approved, rejected, claimed, or closed status, type, and category |
-| `PATCH` | `/api/items/:itemId/review` | Administrator | Approve or reject a report |
-
-## Contact and Support API
-
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `POST` | `/api/contact` | Public, rate limited | Validate and save a Contact and Support submission |
-
-Contact message storage is added by migration `014_create_contact_messages.sql`. Apply it with `npm.cmd run migrate --workspace server` before accepting submissions.
-
-Recovery workflow endpoints:
-
-| Method | Endpoint | Access | Purpose |
-| --- | --- | --- | --- |
-| `POST` | `/api/items/:itemId/claims` | Authenticated | Submit an ownership claim for a found report |
-| `GET` | `/api/claims/mine` | Authenticated | List claims submitted by the current user |
-| `GET` | `/api/claims/received` | Authenticated | List claims received on the user's found reports |
-| `POST` | `/api/claims/:claimId/cancel` | Claimant | Cancel a pending claim |
-| `PATCH` | `/api/claims/:claimId/review` | Found-item owner | Approve or reject a pending claim |
-| `GET` | `/api/matches/mine` | Authenticated | List saved possible matches involving the user's reports |
-| `PATCH` | `/api/matches/:matchId` | Report owner | Accept or dismiss a suggested match |
-| `GET` | `/api/notifications/mine` | Authenticated | List private notifications and unread count |
-| `PATCH` | `/api/notifications/:notificationId/read` | Notification owner | Mark one notification as read |
-| `PATCH` | `/api/notifications/read-all` | Authenticated | Mark all notifications as read |
-
-List and “my reports” queries accept `reportType=lost|found`, `categoryId`, `locationId`, `status=open|resolved|closed`, `q`, `page`, and `limit` (maximum 40). Keyword filtering searches title, description, and location against MySQL records.
-
-## Verify
-
-Run from the project root:
+Run the frontend production build and backend syntax checks from the project root:
 
 ```powershell
 npm.cmd run build
-npm.cmd run check --workspace server
+npm.cmd run check
+```
+
+Run unit tests:
+
+```powershell
+npm.cmd run test --workspace client
 npm.cmd run test --workspace server
+```
+
+Database-backed integration tests require a configured XAMPP database with migrations applied:
+
+```powershell
 npm.cmd run test:integration --workspace server
 ```
 
-Integration tests require the configured XAMPP database and applied migrations. They create uniquely named temporary accounts, lost/found reports, locations, matches, claims, notifications, and a photo through the real API, verify ownership and authorization behavior, then remove test records/files at the end. No fixture data is retained.
+## Potential future improvements
 
-## Security
+These are future directions, not features currently implemented:
 
-- Passwords remain bcryptjs hashes; JWTs remain in HTTP-only cookies with database-backed revocation.
-- Item writes require an active authenticated session, and updates/deletes check ownership in parameterized SQL.
-- Claims and notifications are private to their associated users; claim approval is transactional and resolves the found report while declining other pending claims.
-- Match suggestions use conventional report data only. Users can respond only when they own one of the two reports.
-- Administrator account changes are role protected, deactivate revokes active sessions, and the last active administrator cannot be removed or disabled.
-- Request fields, dates, IDs, query filters, upload MIME, file signatures, file count, and file size are validated server-side.
-- Upload names are generated server-side and resolved inside the dedicated upload directory; images are returned with `nosniff` and a restrictive content policy.
-- Item browse/write endpoints use rate limits, and state-changing requests enforce the configured client origin.
-- API responses omit reporter email, password data, disk paths, and original upload filenames.
+- Optional AI image-similarity suggestions after the conventional matching workflow is established.
+- Persistent object storage for uploaded item photographs in a hosted deployment.
+- Production deployment configuration, monitoring, and operational backup/recovery procedures.
+- Automated browser-level and accessibility testing.
+
+## Author and repository
+
+- **Author:** [Jemal Seid](https://github.com/Jemal-dev)
+- **GitHub repository:** [Jemal-dev/FindIt-ARU](https://github.com/Jemal-dev/FindIt-ARU)
