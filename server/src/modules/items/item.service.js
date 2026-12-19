@@ -1,28 +1,9 @@
-import { mkdir, unlink, writeFile } from 'node:fs/promises'
-import path from 'node:path'
-import { randomUUID } from 'node:crypto'
-import { fileURLToPath } from 'node:url'
 import { database } from '../../config/database.js'
 import { AppError } from '../../middleware/errors.js'
-import { inspectImage } from './image-upload.js'
+import { imageStorage, isBlobImageKey, itemImageDirectory } from './image-storage.js'
 import { refreshItemMatches } from '../matches/match.service.js'
 
-const moduleDirectory = path.dirname(fileURLToPath(import.meta.url))
-export const itemImageDirectory = path.resolve(moduleDirectory, '../../../uploads/items')
-const storageKeyPattern = /^[0-9a-f-]{36}\.(?:jpg|png|webp)$/i
-
-function getSafeImagePath(storageKey) {
-  if (typeof storageKey !== 'string' || !storageKeyPattern.test(storageKey)) return null
-  const absolutePath = path.resolve(itemImageDirectory, storageKey)
-  return absolutePath.startsWith(`${itemImageDirectory}${path.sep}`) ? absolutePath : null
-}
-
-async function removeStoredFiles(storageKeys) {
-  await Promise.all(storageKeys.map(async (key) => {
-    const imagePath = getSafeImagePath(key)
-    if (imagePath) await unlink(imagePath).catch(() => {})
-  }))
-}
+export { itemImageDirectory }
 
 const itemSelect = `SELECT i.id, i.reporter_id, i.report_type, i.title, i.description,
   i.keywords, i.latitude, i.longitude,
@@ -73,28 +54,33 @@ async function imagesForItems(executor, ids) {
   return byItem
 }
 
-async function saveFilesAndMetadata(connection, itemId, files, existingCount = 0) {
-  if (!files?.length) return []
-  const currentCount = existingCount + files.length
+async function saveFilesAndMetadata(connection, itemId, files = [], existingCount = 0, { imageUploads = [], userId, storage = imageStorage } = {}) {
+  if (!files.length && !imageUploads.length) return { storageKeys: [], stagedKeys: [] }
+  if (files.length && imageUploads.length) throw new AppError(400, 'Submit image files using one upload method at a time.')
+  if (imageUploads.length && storage.mode !== 'blob') throw new AppError(400, 'Direct image uploads are only available in production.')
+  const uploadCount = files.length + imageUploads.length
+  const currentCount = existingCount + uploadCount
   if (currentCount > 4) throw new AppError(400, 'An item can have no more than four images.')
 
-  const inspected = files.map((file) => ({ file, ...inspectImage(file) }))
-  await mkdir(itemImageDirectory, { recursive: true })
   const stored = []
   try {
-    for (const [index, image] of inspected.entries()) {
-      const storageKey = `${randomUUID()}${image.extension}`
-      const absolutePath = path.join(itemImageDirectory, storageKey)
-      await writeFile(absolutePath, image.file.buffer, { flag: 'wx', mode: 0o600 })
-      stored.push(storageKey)
+    for (let index = 0; index < uploadCount; index += 1) {
+      const record = index < files.length
+        ? await storage.saveFile(files[index])
+        : await storage.promoteStagedImage(imageUploads[index - files.length], userId)
+      if (Buffer.byteLength(record.storageKey, 'ascii') > 48) {
+        await storage.remove([record.storageKey])
+        throw new Error('The image storage identifier does not fit the database column.')
+      }
+      stored.push(record.storageKey)
       await connection.execute(
         'INSERT INTO item_images (item_id, storage_key, mime_type, file_size, display_order) VALUES (?, ?, ?, ?, ?)',
-        [itemId, storageKey, image.mimeType, image.size, existingCount + index],
+        [itemId, record.storageKey, record.mimeType, record.size, existingCount + index],
       )
     }
-    return stored
+    return { storageKeys: stored, stagedKeys: imageUploads }
   } catch (error) {
-    await removeStoredFiles(stored)
+    await storage.remove(stored)
     throw error
   }
 }
@@ -216,9 +202,10 @@ export async function getMyItem(userId, itemId) {
   return publicItem(rows[0], imageMap.get(String(itemId)) ?? [])
 }
 
-export async function createItem(userId, input, files, { executor = database, refreshMatches = refreshItemMatches, logger = console } = {}) {
+export async function createItem(userId, input, files, { executor = database, refreshMatches = refreshItemMatches, logger = console, storage = imageStorage } = {}) {
   const connection = await executor.getConnection()
   let savedFiles = []
+  let stagedFiles = []
   try {
     await connection.beginTransaction()
     await ensureCategory(connection, input.categoryId)
@@ -228,23 +215,27 @@ export async function createItem(userId, input, files, { executor = database, re
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
       [userId, input.reportType, input.title, input.description, input.keywords, input.categoryId, locationId, input.eventDate, input.latitude, input.longitude],
     )
-    savedFiles = await saveFilesAndMetadata(connection, result.insertId, files)
+    const savedImages = await saveFilesAndMetadata(connection, result.insertId, files, 0, { imageUploads: input.imageUploads, userId, storage })
+    savedFiles = savedImages.storageKeys
+    stagedFiles = savedImages.stagedKeys
     await connection.commit()
     savedFiles = []
     await refreshMatchesAfterCommit(result.insertId, refreshMatches, logger)
+    await storage.remove(stagedFiles)
     return await getItemForOwner(String(result.insertId), executor)
   } catch (error) {
     await connection.rollback()
-    await removeStoredFiles(savedFiles)
+    await storage.remove(savedFiles)
     throw error
   } finally {
     connection.release()
   }
 }
 
-export async function updateItem(userId, itemId, input, files, { executor = database, refreshMatches = refreshItemMatches, logger = console } = {}) {
+export async function updateItem(userId, itemId, input, files, { executor = database, refreshMatches = refreshItemMatches, logger = console, storage = imageStorage } = {}) {
   const connection = await executor.getConnection()
   let savedFiles = []
+  let stagedFiles = []
   try {
     await connection.beginTransaction()
     const owned = await getOwnedItem(connection, itemId, userId, { lock: true })
@@ -258,22 +249,25 @@ export async function updateItem(userId, itemId, input, files, { executor = data
        WHERE id = ? AND reporter_id = ?`,
       [input.title, input.description, input.keywords, input.categoryId, locationId, input.eventDate, input.latitude, input.longitude, input.status, owned.id, userId],
     )
-    savedFiles = await saveFilesAndMetadata(connection, itemId, files, currentImageCount)
+    const savedImages = await saveFilesAndMetadata(connection, itemId, files, currentImageCount, { imageUploads: input.imageUploads, userId, storage })
+    savedFiles = savedImages.storageKeys
+    stagedFiles = savedImages.stagedKeys
     await connection.commit()
     savedFiles = []
     await refreshMatchesAfterCommit(itemId, refreshMatches, logger)
+    await storage.remove(stagedFiles)
     return await getItemForOwner(String(itemId), executor)
   } catch (error) {
     await connection.rollback()
-    await removeStoredFiles(savedFiles)
+    await storage.remove(savedFiles)
     throw error
   } finally {
     connection.release()
   }
 }
 
-export async function removeItemImage(userId, itemId, imageId) {
-  const connection = await database.getConnection()
+export async function removeItemImage(userId, itemId, imageId, { storage = imageStorage, executor = database } = {}) {
+  const connection = await executor.getConnection()
   let storageKey
   try {
     await connection.beginTransaction()
@@ -289,12 +283,12 @@ export async function removeItemImage(userId, itemId, imageId) {
   } finally {
     connection.release()
   }
-  await removeStoredFiles([storageKey])
-  return getItemForOwner(String(itemId))
+  await storage.remove([storageKey])
+  return getItemForOwner(String(itemId), executor)
 }
 
-export async function deleteItem(userId, itemId) {
-  const connection = await database.getConnection()
+export async function deleteItem(userId, itemId, { storage = imageStorage, executor = database } = {}) {
+  const connection = await executor.getConnection()
   let storageKeys = []
   try {
     await connection.beginTransaction()
@@ -309,11 +303,11 @@ export async function deleteItem(userId, itemId) {
   } finally {
     connection.release()
   }
-  await removeStoredFiles(storageKeys)
+  await storage.remove(storageKeys)
 }
 
-export async function getImage(imageId, viewer) {
-  const [rows] = await database.execute(
+export async function getImage(imageId, viewer, { storage = imageStorage, executor = database } = {}) {
+  const [rows] = await executor.execute(
     `SELECT im.storage_key, im.mime_type, im.file_size, i.reporter_id, i.review_status
      FROM item_images im INNER JOIN items i ON i.id = im.item_id
      WHERE im.id = ? LIMIT 1`,
@@ -322,11 +316,24 @@ export async function getImage(imageId, viewer) {
   const image = rows[0]
   if (!image) throw new AppError(404, 'Item image was not found.')
   if (image.review_status !== 'approved' && viewer?.role !== 'admin' && String(image.reporter_id) !== String(viewer?.id ?? '')) throw new AppError(404, 'Item image was not found.')
-  const absolutePath = getSafeImagePath(image.storage_key)
-  if (!absolutePath) {
+  const isBlob = isBlobImageKey(image.storage_key)
+  const storedImage = await storage.get(image.storage_key)
+  if (!storedImage) throw new AppError(404, 'Item image was not found.')
+  if (isBlob && (storedImage.mimeType !== image.mime_type || Number(storedImage.size) !== Number(image.file_size))) {
     throw new AppError(404, 'Item image was not found.')
   }
-  return { path: absolutePath, mimeType: image.mime_type, size: Number(image.file_size) }
+  return { ...storedImage, mimeType: image.mime_type, size: Number(image.file_size), restricted: image.review_status !== 'approved', isBlob }
+}
+
+export async function assertImageUploadOwnership(userId, itemId, uploadCount = 1) {
+  if (itemId === null || itemId === undefined || itemId === '') return
+  const [rows] = await database.execute(
+    `SELECT i.id, (SELECT COUNT(*) FROM item_images im WHERE im.item_id = i.id) AS image_count
+     FROM items i WHERE i.id = ? AND i.reporter_id = ? LIMIT 1`,
+    [itemId, userId],
+  )
+  if (!rows[0]) throw new AppError(403, 'You can only upload images for reports you submitted.')
+  if (Number(rows[0].image_count) + uploadCount > 4) throw new AppError(400, 'An item can have no more than four images.')
 }
 
 export async function listReviewQueue(filters) {

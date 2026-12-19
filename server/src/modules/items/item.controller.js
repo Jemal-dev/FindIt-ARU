@@ -110,9 +110,10 @@ export async function serveImage(request, response, next) {
       'Content-Length': String(image.size),
       'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; sandbox",
-      'Cache-Control': 'public, max-age=3600, immutable',
+      'Cache-Control': image.restricted ? 'private, no-store' : 'public, max-age=3600, immutable',
       'Content-Disposition': 'inline',
     })
+    if (image.buffer) return response.send(image.buffer)
     return response.sendFile(image.path, (error) => {
       if (!error) return
       if (error.code === 'ENOENT') return next(new AppError(404, 'Item image was not found.'))

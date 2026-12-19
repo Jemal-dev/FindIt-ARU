@@ -19,6 +19,7 @@ import {
   update,
 } from './item.controller.js'
 import { parseItemImages } from './image-upload.js'
+import { presignItemImageUpload } from './image-upload.controller.js'
 
 export const itemRouter = Router()
 const browseLimiter = rateLimit({ windowMs: 60 * 1000, limit: 90, standardHeaders: 'draft-7', legacyHeaders: false })
@@ -39,9 +40,17 @@ const uploadLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: 'Too many image uploads. Please wait and try again.' },
 })
+const uploadAuthorizationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: 'Too many image upload authorizations. Please wait and try again.' },
+})
 
 itemRouter.get('/categories', browseLimiter, categories)
 itemRouter.get('/locations', browseLimiter, locations)
+itemRouter.post('/uploads/presigned', requireAllowedOrigin, uploadAuthorizationLimiter, presignItemImageUpload)
 itemRouter.get('/images/:imageId', browseLimiter, authenticateIfPresent, serveImage)
 itemRouter.get('/review-queue', authenticate, authorizeRoles('admin'), reviewQueue)
 itemRouter.patch('/:itemId/review', requireAllowedOrigin, authenticate, authorizeRoles('admin'), reportLimiter, moderateItem)

@@ -1,18 +1,9 @@
 import mysql from 'mysql2/promise'
 import { env } from './env.js'
+import { createDatabaseOptions, enforceConnectionLifetime } from './database-options.js'
 
-export const database = mysql.createPool({
-  host: env.database.host,
-  port: env.database.port,
-  database: env.database.name,
-  user: env.database.user,
-  password: env.database.password,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
-  charset: 'utf8mb4',
-  timezone: 'Z',
-})
+const pool = mysql.createPool(createDatabaseOptions(env.database, env.nodeEnv))
+export const database = env.database.ssl ? enforceConnectionLifetime(pool) : pool
 
 export async function checkDatabaseConnection() {
   const [rows] = await database.query('SELECT 1 AS connected')

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import { uploadPresigned } from '@vercel/blob/client'
 import { ArrowLeft, ImagePlus, MapPin, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { apiRequest } from '../../lib/api.js'
 import { createInFlightGuard } from '../../lib/createInFlightGuard.js'
+import { useAuth } from '../AuthProvider.jsx'
 import { Button } from '../Button.jsx'
 
 const MAX_IMAGES = 4
@@ -20,6 +22,7 @@ function FieldError({ children }) {
 
 export function ReportForm({ reportType, initialItem, onSave, saving, saveError, serverErrors = {} }) {
   const editing = Boolean(initialItem)
+  const { user } = useAuth()
   const [selectedReportType, setSelectedReportType] = useState(initialItem?.reportType ?? reportType)
   const [values, setValues] = useState({
     title: initialItem?.title ?? '',
@@ -40,7 +43,9 @@ export function ReportForm({ reportType, initialItem, onSave, saving, saveError,
   const [fieldErrors, setFieldErrors] = useState(serverErrors)
   const [fileError, setFileError] = useState('')
   const [previews, setPreviews] = useState([])
+  const [uploading, setUploading] = useState(false)
   const runSubmissionOnce = useRef(createInFlightGuard())
+  const uploadedKeysByFile = useRef(new Map())
 
   useEffect(() => {
     const nextPreviews = files.map((file) => ({ file, url: URL.createObjectURL(file) }))
@@ -120,7 +125,42 @@ export function ReportForm({ reportType, initialItem, onSave, saving, saveError,
       form.append('longitude', values.longitude)
       if (editing) form.append('status', values.status)
       files.forEach((file) => form.append('images', file, file.name))
-      await onSave(form)
+      if (!import.meta.env.PROD) {
+        await onSave(form)
+        return
+      }
+
+      setUploading(true)
+      try {
+        const imageUploads = []
+        for (const file of files) {
+          let key = uploadedKeysByFile.current.get(file)
+          if (!key) {
+            const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[file.type]
+            if (!extension || !user?.id || !globalThis.crypto?.randomUUID) {
+              throw new Error('The image upload could not be prepared. Refresh the page and try again.')
+            }
+            const pathname = `pending/${user.id}/${globalThis.crypto.randomUUID()}.${extension}`
+            const upload = await uploadPresigned(pathname, file, {
+              access: 'private',
+              contentType: file.type,
+              handleUploadUrl: '/api/items/uploads/presigned',
+              clientPayload: JSON.stringify({ itemId: editing ? String(initialItem.id) : null, imageCount: files.length }),
+            })
+            key = upload.pathname
+            uploadedKeysByFile.current.set(file, key)
+          }
+          imageUploads.push(key)
+        }
+
+        const json = Object.fromEntries([...form.entries()].filter(([key]) => key !== 'images'))
+        json.imageUploads = imageUploads
+        await onSave(json)
+      } catch (error) {
+        setFileError(error.message || 'An image could not be uploaded. Please try again.')
+      } finally {
+        setUploading(false)
+      }
     })
   }
 
@@ -143,11 +183,11 @@ export function ReportForm({ reportType, initialItem, onSave, saving, saveError,
           <div className="sm:col-span-2"><p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Coordinates <span className="font-normal text-slate-400">(optional)</span></p><div className="mt-1.5 grid gap-3 sm:grid-cols-2"><div><label htmlFor="latitude" className="sr-only">Latitude</label><input id="latitude" name="latitude" type="number" min="-90" max="90" step="any" value={values.latitude} onChange={update} className={fieldClass} placeholder="Latitude" aria-invalid={Boolean(errors.latitude || fieldErrors.latitude)} /></div><div><label htmlFor="longitude" className="sr-only">Longitude</label><input id="longitude" name="longitude" type="number" min="-180" max="180" step="any" value={values.longitude} onChange={update} className={fieldClass} placeholder="Longitude" aria-invalid={Boolean(errors.longitude || fieldErrors.longitude)} /></div></div>{(errors.latitude || errors.longitude || fieldErrors.latitude || fieldErrors.longitude) && <FieldError>{errors.latitude || errors.longitude || fieldErrors.latitude || fieldErrors.longitude}</FieldError>}</div>
           {editing && <div><label htmlFor="status" className="text-xs font-semibold text-slate-700 dark:text-slate-200">Report status</label><select id="status" name="status" value={values.status} onChange={update} className={fieldClass} aria-invalid={Boolean(fieldErrors.status)}><option value="open">Open</option><option value="resolved">Resolved</option><option value="closed">Closed</option></select>{fieldErrors.status && <FieldError>{fieldErrors.status}</FieldError>}</div>}
           {initialItem?.images.length > 0 && <div className="sm:col-span-2"><p className="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">Current photos</p><div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{initialItem.images.map((image) => <img key={image.id} src={image.url} alt="Current item" className="aspect-square w-full rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" />)}</div><p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Remove existing photos from the report details page.</p></div>}
-          {previews.length > 0 && <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">{previews.map(({ file, url }, index) => <div key={`${file.name}-${file.lastModified}`} className="relative"><img src={url} alt={`Selected upload ${index + 1}`} className="aspect-square w-full rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" /><button type="button" onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-slate-950/75 text-white" aria-label={`Remove ${file.name} from upload`}><X size={15} /></button></div>)}</div>}
-          <div className="sm:col-span-2"><label htmlFor="item-images" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">Upload Image <span className="font-normal text-slate-400">(optional)</span></label><label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-3.5 py-3 transition hover:border-blue-400 hover:bg-blue-50/50 dark:border-slate-700 dark:bg-slate-950/50 dark:hover:border-blue-700 dark:hover:bg-blue-950/20"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-blue-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-blue-300 dark:ring-slate-700"><ImagePlus size={17} /></span><span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700 dark:text-slate-200">{files.length ? files.map((file) => file.name).join(', ') : 'Choose File — No file chosen'}</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">JPG, PNG or WEBP · Max 5 MB each · Up to {MAX_IMAGES} images</span></span><input id="item-images" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} disabled={files.length + (initialItem?.images.length ?? 0) >= MAX_IMAGES} className="sr-only" /></label>{(fileError || fieldErrors.images) && <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">{fileError || fieldErrors.images}</p>}<p className="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">Images only. Do not upload documents or executable files.</p></div>
+          {previews.length > 0 && <div className="grid grid-cols-2 gap-3 sm:col-span-2 sm:grid-cols-4">{previews.map(({ file, url }, index) => <div key={`${file.name}-${file.lastModified}`} className="relative"><img src={url} alt={`Selected upload ${index + 1}`} className="aspect-square w-full rounded-xl object-cover ring-1 ring-slate-200 dark:ring-slate-700" /><button type="button" disabled={uploading} onClick={() => setFiles((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-slate-950/75 text-white disabled:opacity-50" aria-label={`Remove ${file.name} from upload`}><X size={15} /></button></div>)}</div>}
+          <div className="sm:col-span-2"><label htmlFor="item-images" className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-200">Upload Image <span className="font-normal text-slate-400">(optional)</span></label><label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border border-dashed border-slate-300 bg-slate-50/80 px-3.5 py-3 transition hover:border-blue-400 hover:bg-blue-50/50 dark:border-slate-700 dark:bg-slate-950/50 dark:hover:border-blue-700 dark:hover:bg-blue-950/20"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white text-blue-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-blue-300 dark:ring-slate-700"><ImagePlus size={17} /></span><span className="min-w-0"><span className="block truncate text-xs font-medium text-slate-700 dark:text-slate-200">{files.length ? files.map((file) => file.name).join(', ') : 'Choose File — No file chosen'}</span><span className="mt-1 block text-[10px] text-slate-500 dark:text-slate-400">JPG, PNG or WEBP · Max 5 MB each · Up to {MAX_IMAGES} images</span></span><input id="item-images" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={selectFiles} disabled={uploading || files.length + (initialItem?.images.length ?? 0) >= MAX_IMAGES} className="sr-only" /></label>{(fileError || fieldErrors.images) && <p role="alert" className="mt-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">{fileError || fieldErrors.images}</p>}<p className="mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">Images only. Do not upload documents or executable files.</p></div>
         </div>
       </div>
-      <footer className="border-t border-slate-100 p-5 dark:border-slate-800 sm:px-6"><Button type="submit" disabled={saving || Boolean(catalogError) || categories.length === 0} className="w-full">{saving ? 'Saving…' : editing ? 'Save changes' : 'Submit Report'}</Button><Link to={editing ? `/student/items/${initialItem.id}` : '/student'} className="mt-1 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"><ArrowLeft size={13} /> Cancel</Link></footer>
+      <footer className="border-t border-slate-100 p-5 dark:border-slate-800 sm:px-6"><Button type="submit" disabled={saving || uploading || Boolean(catalogError) || categories.length === 0} className="w-full">{uploading ? 'Uploading images' : saving ? 'Saving…' : editing ? 'Save changes' : 'Submit Report'}</Button><Link to={editing ? `/student/items/${initialItem.id}` : '/student'} className="mt-1 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"><ArrowLeft size={13} /> Cancel</Link></footer>
     </section>
   </form>
 }

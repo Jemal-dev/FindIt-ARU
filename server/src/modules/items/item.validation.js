@@ -17,7 +17,7 @@ export function validateItemInput(body, { update = false } = {}) {
   const fields = {}
   if (!isRecord(body)) throw new AppError(400, 'Provide item report details.', { form: 'Provide item report details.' })
 
-  const allowed = update ? [...reportFields.slice(1), 'status'] : reportFields
+  const allowed = [...(update ? [...reportFields.slice(1), 'status'] : reportFields), 'imageUploads']
   for (const key of Object.keys(body)) {
     if (!allowed.includes(key)) fields[key] = 'This field is not accepted.'
   }
@@ -38,6 +38,10 @@ export function validateItemInput(body, { update = false } = {}) {
   }
   const latitude = coordinate(body.latitude, 'latitude', -90, 90)
   const longitude = coordinate(body.longitude, 'longitude', -180, 180)
+  const imageUploads = body.imageUploads ?? []
+  if (!Array.isArray(imageUploads) || imageUploads.length > 4 || new Set(imageUploads).size !== imageUploads.length || imageUploads.some((key) => typeof key !== 'string' || !/^pending\/\d+\/[0-9a-f-]{36}\.(?:jpg|png|webp)$/i.test(key))) {
+    fields.imageUploads = 'Upload up to four supported image files.'
+  }
   if ((latitude === null) !== (longitude === null)) {
     fields.latitude = 'Provide both coordinates or leave both blank.'
     fields.longitude = 'Provide both coordinates or leave both blank.'
@@ -61,7 +65,7 @@ export function validateItemInput(body, { update = false } = {}) {
   if (status !== null && !allowedStatuses.has(status)) fields.status = 'Choose open, resolved, or closed.'
 
   if (Object.keys(fields).length) throw new AppError(400, 'Please correct the highlighted fields.', fields)
-  return { reportType, title, description, keywords, categoryId, locationName, eventDate, latitude, longitude, status }
+  return { reportType, title, description, keywords, categoryId, locationName, eventDate, latitude, longitude, status, imageUploads }
 }
 
 export function validateItemId(value) {
